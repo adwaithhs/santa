@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <base target="_top">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secret Santa Manager - Christmas Edition</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.3/font/bootstrap-icons.css">
+
+<style>
+    :root {
+        --primary: #c41e3a;
+        --secondary: #0a7e07;
+        --accent: #daa520;
+        --card-bg: #ffffff;
+        --text: #333333;
+        --text-light: #666666;
+        --border: #e0e0e0;
+    }
+    body {
+        background-color: #fff;
+        background-image: url('data:image/svg+xml;utf8,<svg width="100" height="100" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path d="M50,5 L60,40 L95,40 L65,60 L75,95 L50,75 L25,95 L35,60 L5,40 L40,40 Z" fill="rgb(255, 240, 240)"/></svg>');
+        background-size: 200px;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+        color: var(--text);
+        line-height: 1.6;
+    }
+    .card { border: none; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); background: var(--card-bg); transition: transform 0.2s ease, box-shadow 0.2s ease; margin-bottom: 1.5rem; overflow: hidden; }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.12); }
+    .card-header { background: linear-gradient(to right, rgba(196,30,58,0.9), rgba(196,30,58,0.7)); color: white; font-weight: 600; font-size: 1.1rem; padding: 1.25rem 1.5rem; border-radius: 12px 12px 0 0; border: none; }
+    .card-body { padding: 1.5rem; }
+    .btn-primary { background: linear-gradient(to right, var(--primary), #d33f5c); border: none; border-radius: 8px; padding: 0.625rem 1.5rem; font-weight: 500; transition: all 0.2s ease; color: white; }
+    .btn-primary:hover { background: linear-gradient(to right, #a81b33, #c41e3a); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(196,30,58,0.3); color: white; }
+    .btn-success { background: linear-gradient(to right, var(--secondary), #2a9a27); border: none; border-radius: 8px; padding: 0.625rem 1.5rem; font-weight: 500; transition: all 0.2s ease; color: white; }
+    .btn-success:hover { background: linear-gradient(to right, #086c06, #0a7e07); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(10,126,7,0.3); color: white; }
+    .btn-warning { background: linear-gradient(to right, var(--accent), #e6b450); border: none; border-radius: 8px; color: #333; padding: 0.625rem 1.5rem; font-weight: 500; transition: all 0.2s ease; }
+    .btn-warning:hover { background: linear-gradient(to right, #c1911c, #daa520); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(218,165,32,0.3); }
+    .bg-christmas-green, .bg-christmas-red { background: #d3586d; }
+    .header { background: linear-gradient(to right, rgba(29,119,53,0.95), rgba(11,90,27,0.9)); color: white; padding: 2.5rem 0; border-radius: 0 0 20px 20px; margin-bottom: 2.5rem; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+    .header h1 { font-weight: 700; margin-bottom: 0.5rem; color: white; }
+    .header p { color: rgba(255,255,255,0.9); font-size: 1.1rem; }
+    .assignment-row { background: var(--card-bg); border-left: 4px solid var(--primary); border-radius: 8px; padding: 1.25rem; margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; transition: all 0.2s ease; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    .assignment-row:hover { border-left-width: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .santa-name { font-weight: 600; color: var(--primary); }
+    .stats-card { background: linear-gradient(135deg, rgba(196,30,58,0.1), rgba(11,26,15,0.05)); border: 1px solid rgba(196,30,58,0.1); border-radius: 12px; padding: 1.5rem; text-align: center; }
+    .stat-number { font-size: 2.5rem; font-weight: 700; background: linear-gradient(to right, var(--primary), var(--secondary)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; line-height: 1; }
+    .stat-label { font-size: 0.9rem; color: var(--text-light); margin-top: 0.5rem; font-weight: 500; }
+    .form-control { border: 2px solid var(--border); border-radius: 8px; padding: 0.75rem; transition: all 0.2s ease; background: white; }
+    .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(196,30,58,0.1); }
+    .participant-badge { background: linear-gradient(to right, rgba(196,30,58,0.1), rgba(10,126,7,0.1)); border-radius: 20px; padding: 0.5rem 1rem; margin: 0.25rem; display: inline-flex; align-items: center; font-size: 0.9rem; color: var(--text); border: 1px solid rgba(196,30,58,0.1); }
+    .participant-badge i { margin-right: 0.5rem; color: var(--primary); }
+    .action-buttons { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    .empty-state { text-align: center; padding: 3rem 1rem; color: var(--text-light); border-radius: 10px; background: linear-gradient(to right, rgba(196,30,58,0.03), rgba(10,126,7,0.03)); border: 2px dashed rgba(196,30,58,0.2); }
+    .empty-state > i { font-size: 2.5rem; margin-bottom: 1rem; color: var(--primary); opacity: 0.5; display: block; }
+    .modal-content { border: none; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); overflow: hidden; }
+    .modal-header { background: linear-gradient(to right, rgba(196,30,58,0.95), rgba(196,30,58,0.85)); color: white; border: none; padding: 1.5rem; }
+    .modal-title { font-weight: 600; color: white; }
+    @media (max-width: 768px) {
+        .header { padding: 1.75rem 0; text-align: center; border-radius: 0 0 15px 15px; }
+        .header h1 { font-size: 1.75rem; }
+        .action-buttons { flex-direction: column; width: 100%; }
+        .action-buttons .btn { width: 100%; }
+        .assignment-row { flex-direction: column; gap: 1rem; align-items: flex-start; }
+    }
+</style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="container">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h1><i class="bi bi-tree-fill me-2"></i>Secret Santa Manager - Christmas Edition</h1>
+                    <p class="mb-0">Organize your festive gift exchange with holiday cheer! 🎄</p>
+                </div>
+                <div class="d-none d-md-block">
+                    <span class="badge bg-light text-danger fs-6 p-2" id="eventYear"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container pb-4">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header d-flex align-items-center">
+                        <i class="bi bi-person-plus-fill me-2"></i><span>Register Participants</span>
+                    </div>
+                    <div class="card-body">
+                        <form id="registrationForm">
+                            <div class="mb-3">
+                                <label for="regName" class="form-label">Participant Name</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-christmas-red text-white"><i class="bi bi-person-fill"></i></span>
+                                    <input type="text" class="form-control" id="regName" placeholder="Enter full name" maxlength="60" required>
+                                </div>
+                            </div>
+                            <div class="mb-4">
+                                <label for="regPassword" class="form-label">Secret Password</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-christmas-green text-white"><i class="bi bi-key-fill"></i></span>
+                                    <input type="password" class="form-control" id="regPassword" placeholder="Create a secure password" required>
+                                </div>
+                                <div class="form-text">This password will be needed to reveal assignments. It never leaves your browser.</div>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 py-2" id="registerBtn">
+                                <i class="bi bi-person-check me-2"></i>Register Participant
+                            </button>
+                        </form>
+                        <div id="regOutput" class="mt-3"></div>
+                    </div>
+                </div>
+
+                <div class="stats-card mt-4">
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <div class="stat-number" id="participantCount">0</div>
+                            <div class="stat-label"><i class="bi bi-people-fill me-1"></i>Participants</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="stat-number" id="assignmentCount">0</div>
+                            <div class="stat-label"><i class="bi bi-gift-fill me-1"></i>Assignments</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mt-4">
+                    <div class="card-header"><i class="bi bi-info-circle-fill me-2"></i><span>How It Works</span></div>
+                    <div class="card-body">
+                        <ol class="list-group list-group-flush list-group-numbered">
+                            <li class="list-group-item px-0 border-0">Register all participants with a secret password</li>
+                            <li class="list-group-item px-0 border-0">Generate random Secret Santa assignments</li>
+                            <li class="list-group-item px-0 border-0">Participants reveal who they're gifting to using their password</li>
+                            <li class="list-group-item px-0 border-0">Download the complete event data for your records</li>
+                        </ol>
+                        <div class="mt-3 text-center">
+                            <small class="text-muted"><i class="bi bi-tree-fill me-1"></i>Have a merry Christmas!</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+                    <h3 class="mb-0">Festive Dashboard</h3>
+                    <div class="action-buttons">
+                        <button type="button" class="btn btn-success" id="assignBtn">
+                            <i class="bi bi-shuffle me-2"></i>Generate Assignments
+                        </button>
+                        <button type="button" class="btn btn-warning" id="downloadDataBtn">
+                            <i class="bi bi-download me-2"></i>Export Data
+                        </button>
+                    </div>
+                </div>
+                <div id="dashOutput"></div>
+
+                <div class="mb-5">
+                    <h5 class="d-flex align-items-center mb-3">
+                        <i class="bi bi-people-fill me-2"></i><span>Registered Participants</span>
+                        <span class="badge bg-danger ms-2" id="participantBadge">0</span>
+                    </h5>
+                    <div id="registryContainer" class="d-flex flex-wrap mb-3"></div>
+                    <div id="emptyRegistry" class="empty-state">
+                        <i class="bi bi-people"></i>
+                        <h5>No participants yet</h5>
+                        <p class="text-muted">Register participants to get started</p>
+                    </div>
+                </div>
+
+                <div>
+                    <h5 class="d-flex align-items-center mb-3">
+                        <i class="bi bi-gift-fill me-2"></i><span>Secret Santa Assignments</span>
+                        <span class="badge bg-danger ms-2" id="assignmentBadge">0</span>
+                    </h5>
+                    <p class="text-muted mb-4">Assignments are encrypted and can only be revealed by the Secret Santa using their password. <i class="bi bi-tree-fill ms-1"></i></p>
+                    <div id="assignmentsContainer"></div>
+                    <div id="emptyAssignments" class="empty-state">
+                        <i class="bi bi-gift"></i>
+                        <h5>No assignments generated yet</h5>
+                        <p class="text-muted">Generate assignments to start the Secret Santa event</p>
+                        <small class="text-muted"><i class="bi bi-info-circle me-1"></i>At least 3 participants are required</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="revealModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-gift-fill me-2"></i>Reveal Your Recipient</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Enter your password to reveal who you're gifting to.</p>
+                    <div class="mb-3">
+                        <label for="modalPassword" class="form-label">Password for <span id="modalSantaName" class="fw-bold text-danger"></span></label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-christmas-green text-white"><i class="bi bi-key-fill"></i></span>
+                            <input type="password" class="form-control" id="modalPassword" placeholder="Enter your secret password">
+                        </div>
+                    </div>
+                    <div class="alert d-none" id="revealResult"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" id="confirmRevealBtn">Reveal Recipient</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <!-- libsodium (sumo build: includes scrypt). Same primitives as the Python PyNaCl version. -->
+    <script>
+        const sodiumReady = new Promise(resolve => {
+            window.sodium = { onload: s => resolve(s) };
+        });
+    </script>
+    <script src="https://cdn.jsdelivr.net/gh/jedisct1/libsodium.js@0.7.13/dist/browsers-sumo/sodium.js" async></script>
+
+    <script>
+        // Must match santa.py so keys/ciphertexts are compatible with the Python version.
+        const SALT = 'secret-santa-fixed-salt';
+        const SCRYPT_N = 16384, SCRYPT_R = 8, SCRYPT_P = 1;
+
+        let state = { registry: [], assignments: [] };
+        let currentReveal = null;
+
+        // ---------- server calls ----------
+        function server(fn, ...args) {
+            return new Promise((resolve, reject) => {
+                google.script.run
+                    .withSuccessHandler(resolve)
+                    .withFailureHandler(err => reject(new Error(err && err.message ? err.message : String(err))))
+                    [fn](...args);
+            });
+        }
+
+        // ---------- crypto (browser side) ----------
+        async function deriveEd25519(password) {
+            const s = await sodiumReady;
+            const seed = s.crypto_pwhash_scryptsalsa208sha256_ll(
+                s.from_string(password), s.from_string(SALT), SCRYPT_N, SCRYPT_R, SCRYPT_P, 32);
+            const kp = s.crypto_sign_seed_keypair(seed);
+            return { s, pk: kp.publicKey, sk: kp.privateKey };
+        }
+
+        const b64 = (s, bytes) => s.to_base64(bytes, s.base64_variants.ORIGINAL);
+        const unb64 = (s, str) => s.from_base64(str, s.base64_variants.ORIGINAL);
+
+        function secureShuffle(arr) {
+            const a = arr.slice();
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        // ---------- UI helpers ----------
+        function showAlert(message, type, container) {
+            const alert = $(`<div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                <span></span><button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button></div>`);
+            alert.find('span').text(message);
+            $(container).prepend(alert);
+            setTimeout(() => alert.alert('close'), 6000);
+        }
+
+        function busy($btn, on, label) {
+            if (on) { $btn.data('html', $btn.html()).prop('disabled', true)
+                .html(`<span class="spinner-border spinner-border-sm me-2"></span>${label}`); }
+            else { $btn.prop('disabled', false).html($btn.data('html')); }
+        }
+
+        function render(newState) {
+            state = newState;
+            const { registry, assignments } = state;
+
+            $('#participantCount, #participantBadge').text(registry.length);
+            $('#assignmentCount, #assignmentBadge').text(assignments.length);
+
+            const rc = $('#registryContainer').empty();
+            $('#emptyRegistry').toggleClass('d-none', registry.length > 0);
+            registry.forEach(u => {
+                const b = $('<div class="participant-badge"><i class="bi bi-person-circle"></i><span></span></div>');
+                b.find('span').text(u.name);
+                rc.append(b);
+            });
+
+            const ac = $('#assignmentsContainer').empty();
+            $('#emptyAssignments').toggleClass('d-none', assignments.length > 0);
+            assignments.forEach(entry => {
+                const row = $(`<div class="assignment-row">
+                    <div><span class="santa-name"></span><span class="text-muted mx-2">→</span><span class="badge bg-light text-dark">???</span></div>
+                    <div><button class="btn btn-outline-primary btn-sm"><i class="bi bi-eye me-1"></i>Reveal</button></div>
+                </div>`);
+                row.find('.santa-name').text(entry.santa);
+                row.find('button').on('click', () => openRevealModal(entry));
+                ac.append(row);
+            });
+
+            const locked = assignments.length > 0;
+            $('#assignBtn').toggleClass('d-none', locked);
+            $('#registrationForm :input').prop('disabled', locked);
+            if (locked) $('#regOutput').html('<div class="alert alert-secondary mb-0">Registration is closed — assignments are out! 🎁</div>');
+        }
+
+        async function refresh() {
+            try { render(await server('getState')); }
+            catch (e) { showAlert('Could not load data: ' + e.message, 'danger', '#dashOutput'); }
+        }
+
+        // ---------- actions ----------
+        async function registerUser() {
+            const name = $('#regName').val().trim();
+            const password = $('#regPassword').val();
+            if (!name || !password) return showAlert('Please enter both name and password.', 'danger', '#regOutput');
+
+            const $btn = $('#registerBtn');
+            busy($btn, true, 'Registering…');
+            try {
+                const { s, pk } = await deriveEd25519(password);
+                render(await server('register', name, b64(s, pk)));
+                showAlert(`🎅 Successfully registered ${name}!`, 'success', '#regOutput');
+                $('#regName, #regPassword').val('');
+                $('#regName').focus();
+            } catch (e) {
+                showAlert('Registration failed: ' + e.message, 'danger', '#regOutput');
+            } finally {
+                busy($btn, false);
+            }
+        }
+
+        async function generateAssignments() {
+            if (!confirm('Generate assignments now? Registration will close.')) return;
+            const $btn = $('#assignBtn');
+            busy($btn, true, 'Generating…');
+            try {
+                const s = await sodiumReady;
+                const fresh = await server('getState');
+                if (fresh.registry.length < 3) throw new Error('At least 3 participants are required.');
+                const order = secureShuffle(fresh.registry.map(e => e.name));
+                const mapping = {};
+                order.forEach((n, i) => mapping[n] = order[(i + 1) % order.length]); // single cycle
+                const assignments = fresh.registry.map(e => {
+                    const curvePk = s.crypto_sign_ed25519_pk_to_curve25519(unb64(s, e.public_key_b64));
+                    const sealed = s.crypto_box_seal(s.from_string(mapping[e.name]), curvePk);
+                    return { santa: e.name, encrypted_receiver_b64: b64(s, sealed) };
+                });
+                render(await server('saveAssignments', assignments));
+                showAlert('🎄 Assignments generated!', 'success', '#dashOutput');
+            } catch (e) {
+                showAlert('Could not generate assignments: ' + e.message, 'danger', '#dashOutput');
+            } finally {
+                busy($btn, false);
+            }
+        }
+
+        function openRevealModal(entry) {
+            currentReveal = entry;
+            $('#modalSantaName').text(entry.santa);
+            bootstrap.Modal.getOrCreateInstance('#revealModal').show();
+        }
+
+        async function revealRecipient() {
+            const password = $('#modalPassword').val();
+            const $res = $('#revealResult');
+            if (!password) {
+                return $res.removeClass('d-none alert-success').addClass('alert-danger').text('Please enter your password.');
+            }
+            const $btn = $('#confirmRevealBtn');
+            busy($btn, true, 'Decrypting…');
+            try {
+                const { s, pk, sk } = await deriveEd25519(password);
+                const curvePk = s.crypto_sign_ed25519_pk_to_curve25519(pk);
+                const curveSk = s.crypto_sign_ed25519_sk_to_curve25519(sk);
+                let receiver;
+                try {
+                    receiver = s.to_string(s.crypto_box_seal_open(unb64(s, currentReveal.encrypted_receiver_b64), curvePk, curveSk));
+                } catch (_) {
+                    throw new Error('Invalid password. Please try again.');
+                }
+                $res.removeClass('d-none alert-danger').addClass('alert-success').html(`
+                    <h6><i class="bi bi-gift-fill me-2"></i>Secret Santa Assignment</h6>
+                    <p class="mb-2"><strong class="r-santa"></strong> is Secret Santa for</p>
+                    <h4 class="text-center text-success my-3">🎁 <span class="r-recv"></span> 🎁</h4>
+                    <small class="text-muted d-block">Keep this a secret until gift exchange!</small>`);
+                $res.find('.r-santa').text(currentReveal.santa);
+                $res.find('.r-recv').text(receiver);
+            } catch (e) {
+                $res.removeClass('d-none alert-success').addClass('alert-danger').text(e.message);
+            } finally {
+                busy($btn, false);
+            }
+        }
+
+        function downloadEventData() {
+            const eventData = {
+                event: 'Secret Santa - Christmas Edition',
+                year: new Date().getFullYear(),
+                generated_at: new Date().toISOString(),
+                participants: state.registry,
+                assignments: state.assignments,
+                stats: { total_participants: state.registry.length, total_assignments: state.assignments.length }
+            };
+            const blob = new Blob([JSON.stringify(eventData, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `secret-santa-christmas-${new Date().getFullYear()}.json`;
+            a.click();
+        }
+
+        // ---------- wire up ----------
+        $(function () {
+            $('#eventYear').text('🎄 ' + new Date().getFullYear() + ' 🎄');
+            $('#registrationForm').on('submit', e => { e.preventDefault(); registerUser(); });
+            $('#assignBtn').on('click', generateAssignments);
+            $('#downloadDataBtn').on('click', downloadEventData);
+            $('#confirmRevealBtn').on('click', revealRecipient);
+            $('#modalPassword').on('keydown', e => { if (e.key === 'Enter') revealRecipient(); });
+            $('#revealModal').on('hidden.bs.modal', () => {
+                $('#modalPassword').val('');
+                $('#revealResult').addClass('d-none').removeClass('alert-success alert-danger').empty();
+            });
+            refresh();
+        });
+    </script>
+</body>
+</html>
